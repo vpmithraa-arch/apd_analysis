@@ -1,0 +1,405 @@
+---
+title: "Project_EDA_report"
+output: html_document
+date: "2026-10-30"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(tidyverse)
+```
+
+## R Markdown - Mithra Viswanathan (mv32838)
+
+*Introduction:* Briefly introduce your dataset(s) and state your research question(s).
+
+**I will explore the APD Mental Health First Response Incidents Dataset (<https://data.austintexas.gov/Public-Safety/APD-Mental-Health-First-Response-Incidents/vmss-49qh/about_data>). Each row represents a mental health first response incident with main variables of interest being the incident number, type, priority level, response times, description of the call, any injuries and geographical ID. My research question is how does the amount of time that APD units spend at mental health incidents vary between incidents with matching and different initial and final problem categories and how does this differ by response hour ?**
+
+*Wrangling:* Document your data wrangling decisions (filtering, recoding, creating variables, joining, etc.). Describe your final dataset, including its dimensions and any important data limitations such as missing or extreme values.
+
+```{r}
+# Loaded dataset 
+APD_mental_health = read.csv(
+  "C:/Users/vpmit/OneDrive/Documents/SDS322/APD_Mental_Health_First_Response_Incidents_20261009.csv"
+)
+
+dim(APD_mental_health)
+```
+
+**There are 305,093 observations and 25 variables in this dataset.**
+
+```{r}
+# UNIT TIME ON SCENE (numeric)
+# Removing all "," in this variable so we can convert to numeric
+APD_mental_health <- APD_mental_health |>
+  mutate(Unit.Time.on.Scene = str_replace_all(Unit.Time.on.Scene, ",", ""))
+# Convert to numeric
+APD_mental_health <- APD_mental_health |>
+  mutate(Unit.Time.on.Scene = as.numeric(Unit.Time.on.Scene))
+# Checking for missing values
+APD_mental_health |>
+  summarize(missing = sum(is.na(Unit.Time.on.Scene)))
+# Since there are only 6 missing values, I will remove them
+APD_mental_health <- APD_mental_health |>
+  drop_na(Unit.Time.on.Scene)
+```
+
+**This variable, the time that the APD spent one each mental health incident, was stored as a character and had commas. I replaced all the commas, converted it to numeric and removed 6 missing values.**
+
+```{r}
+# Create minutes variable before selecting it
+APD_clean <- APD_mental_health |>
+  mutate(Unit.Time.on.Scene.Minutes = Unit.Time.on.Scene / 60) |>
+  select(
+    Response.Hour,
+    Unit.Time.on.Scene.Minutes,
+    Initial.Problem.Category,
+    Final.Problem.Category
+  )
+```
+
+**The Unit Time on Scene variable was also recorded in seconds so I converted it to minutes to make it easier to interpret on the graph.**
+
+```{r}
+# UNIT TIME ON SCENE IN MINUTES
+# Adjusted histogram
+ggplot(APD_clean, aes(x = Unit.Time.on.Scene.Minutes)) +
+  geom_histogram(
+    binwidth = 10,
+    fill = "lavender",
+    color = "black"
+  ) +
+  scale_x_continuous(
+    breaks = seq(0, 500, 50), # limit of 500 on graph but still in dataset
+    limits = c(0, 500)
+  ) +
+  labs(
+    title = "Distribution of Unit Time on Scene",
+    x = "Unit Time on Scene (Minutes)",
+    y = "Number of Incidents"
+  )
+```
+
+**The Unit Time on Scene variable also had extreme values when I made the histogram which compressed it and made it unreadable. I made no changes to the original dataset and kept all the observations, however I only included values with the limit of 0-500 minutes in my graph. The r output shows that there are observations that were outside this range that were not included so this is an limitation to consider for the graph. I did include all of the observations when calculating the summary statistics.**
+
+```{r}
+# CLEANING THE 2 CATEGORICAL VALUES
+# Only selecting the most common categories
+APD_clean <- APD_clean |>
+  filter(Initial.Problem.Category %in% 
+      c("Welfare Check","Disturbance","Suspicious Things","Trespassing","Assistance"),
+    Final.Problem.Category %in% 
+      c("Welfare Check","Disturbance","Suspicious Things", "Trespassing","Assistance"))
+  
+APD_clean |> 
+  count(Initial.Problem.Category)
+APD_clean |>
+  count(Final.Problem.Category)
+```
+
+**The Initial and final problem categories contained 25 different categories. I wanted to focus on the 5 most common variables between both categoriesso I filtered out specific variables for my final data set.**
+
+```{r}
+# New variable to see what initial and final categories match
+APD_clean <- APD_clean |>
+  mutate(Category.Match = if_else( Initial.Problem.Category == Final.Problem.Category,
+      "Matched",
+      "Changed"))
+
+# Count how many changed and matched
+APD_clean |>
+  count(Category.Match) |>
+  mutate(percent = round(n / sum(n) * 100, 1))
+```
+
+**Since I want to see whether mental health incidents changed or matched their initial and final problem categories, I made a new variable that tells me how many changed and the percentage for the 5 most common problem categories.**
+
+*Exploratory Data Analysis*: Explore your data using visualizations and summary statistics.
+
+- Examine the distribution of each variable included in your research question(s) using appropriate visualizations and summary statistics.
+
+- Create at least 2 visualizations exploring relationships between variables, supported by appropriate summary statistics.
+
+- Include appropriate titles, labels, and units.
+
+Response hour variable - numeric
+
+```{r}
+# Graph for response hour (numeric) 
+ggplot(data = APD_clean) +
+  geom_histogram(
+    aes(x = Response.Hour),
+    binwidth = 1,
+    color = "black",
+    fill = "pink"
+  ) +
+  labs(
+    title = "Distribution of Response Hour",
+    x = "Hour of Day",
+    y = "Number of Incidents"
+  )
+# Summary stats for response hour
+APD_clean |>
+  summarize(
+    mean = mean(Response.Hour),
+    sd = sd(Response.Hour),
+    median = median(Response.Hour),
+    IQR = IQR(Response.Hour)
+  )
+```
+
+**Mental health incidents occur throughout the day, however they seem to peak around 2PM according to our response hour median.**
+
+Unit time on scene - numeric
+
+```{r}
+# UNIT TIME ON SCENE IN MINUTES - graph
+ggplot(APD_clean, aes(x = Unit.Time.on.Scene.Minutes)) +
+  geom_histogram(
+    binwidth = 10,
+    fill = "lavender",
+    color = "black"
+  ) +
+  scale_x_continuous(
+    breaks = seq(0, 500, 50), # limit of 500 on graph but still in dataset
+    limits = c(0, 500)
+  ) +
+  labs(
+    title = "Distribution of Unit Time on Scene",
+    x = "Unit Time on Scene (Minutes)",
+    y = "Number of Incidents"
+  )
+
+# Summary statistics for unit time on scene
+APD_clean |>
+  summarize(
+    mean = mean(Unit.Time.on.Scene.Minutes),
+    sd = sd(Unit.Time.on.Scene.Minutes),
+    median = median(Unit.Time.on.Scene.Minutes),
+    IQR = IQR(Unit.Time.on.Scene.Minutes)
+  )
+```
+
+**Unit time on scene has a strong right skew as we can see on the graph. Even though most of the mental health incidents had a shorter time on the scene, a few had longer times which affected the summary statistics. The mean shows that the average time spent on the scene was 106 minutes while the median is 69 minutes, showing that the longer incidents increased the mean.**
+
+Initial problem category - categorical
+
+```{r}
+# Bar plot for initial problem category
+ggplot(APD_clean,
+       aes(x = Initial.Problem.Category)) +
+  geom_bar(fill = "yellow") +
+  coord_flip() +
+  labs(
+    title = "Distribution of Most Common Initial Problem Categories",
+    x = "Initial Problem Category",
+    y = "Number of Incidents")
+# Summary statistics
+APD_clean |>
+  count(Initial.Problem.Category) |>
+  mutate(proportion = n / sum(n))
+```
+
+**The most common initial category is Welfare Check with it being 53.6% of the incidents in my data set. The least common initial category is Assistance with it being 4.4% of the incidents in my data set. The rest of the categories being around 18.6% to 11% of the dataset.**
+
+Final problem category - categorical
+
+```{r}
+# Bar plot for Final problem category
+ggplot(APD_clean,
+       aes(x = Final.Problem.Category)) +
+  geom_bar(fill = "green") +
+  coord_flip() +
+  labs(
+    title = "Distribution of Most Common Final Problem Categories",
+    x = "Final Problem Category",
+    y = "Number of Incidents")
+# Summary statistics
+APD_clean |>
+  count(Final.Problem.Category) |>
+  mutate(proportion = n / sum(n))
+```
+
+**Welfare Check is also the most common final category and Assistance is still the least common final category. However Welfare Check increased from 53.6% to 60.6% of the final categories. The other big change was Disturbance which was previously 18.6% and now decreased to 13.7%. This suggests how some categories were initially recorded as one category, might switch to another category.**
+
+*Create at least 2 visualizations exploring relationships between variables, supported by appropriate summary statistics.*
+
+*Visualization 1:* **Do changed or matched mental health incidents take longer?**
+
+```{r}
+
+# unit time on scene for matched and changed categories
+match_summary <- APD_clean |>
+  group_by(Category.Match) |>
+  summarize(
+    n = n(),
+    mean_time = mean(Unit.Time.on.Scene.Minutes),
+    median_time = median(Unit.Time.on.Scene.Minutes),
+    IQR_time = IQR(Unit.Time.on.Scene.Minutes))
+
+match_summary
+
+# Graph on unit time on scene for matched and changed categories
+ggplot(APD_clean,
+       aes(x = Category.Match,
+           y = Unit.Time.on.Scene.Minutes)) +
+  geom_boxplot(fill = "brown") +
+  ylim(0, 500) +
+  labs(
+    title = "Time on Scene for Matched vs. Changed Categories",
+    x = "Matched vs Changed Intial and Final Problem Categories",
+    y = "Unit Time on Scene (Minutes)")
+```
+
+**Most mental health incidents, around 78%, had a matching initial and final problem category in our data set. Both groups look extremely right skewed with outliers because of a few longer incidents that affected the mean, so I will be using the median to compare. I also limited the boxplot to incidents that lasted 500 minutes or less but included all the observations in the summary statistics for more accuracy. The incidents with changed categories had a median time of 90 minutes while the matched categories had a median time of around 63 minutes. This shows how incidents that changed categories generally took longer time on the scene than the matched categories.**
+
+*Visualization 2:* **Does the difference in time on scene between matched and changed incident categories vary depending on the response hour?**
+
+```{r}
+
+# summary statistics - response hour and category match
+hour_match_summary <- APD_clean |>
+  group_by(Response.Hour, Category.Match) |>
+  summarise(
+    n = n(),
+    mean_time = mean(Unit.Time.on.Scene.Minutes),
+    median_time = median(Unit.Time.on.Scene.Minutes))
+
+hour_match_summary
+
+
+# Relationship between response hour and time on scene
+ggplot(hour_match_summary,
+       aes(x = Response.Hour,
+           y = median_time,
+           color = Category.Match)) +
+  geom_line(linewidth = 1) +
+  geom_point() +
+  labs(
+    title = "Median Time on Scene by Response Hour and Category Match",
+    x = "Response Hour (24 Hour)",
+    y = "Median Time on Scene (Minutes)",
+    color = "Category Match")
+
+```
+
+**I compared the difference median time for matched and changed mental incidents across the response hours. This line graph shows that incidents that had a changed category consistently took a longer time on scene than the matched category, no matter the response hour even though the amount of difference varied at times. However, both groups follow a similar pattern when it comes to the time of the incident. Both groups show a peak around 3 AM and a drop around 2 PM.**
+
+
+
+```{r}
+
+install.packages("rpart.plot")
+library(tidyverse)
+library(rpart)
+library(rpart.plot)
+
+```
+
+
+```{r}
+### Model Code
+
+# Load packages
+library(tidyverse)
+library(rpart)
+
+# Prepare variables
+APD_clean <- APD_clean |>
+  mutate(Category.Match = as.factor(Category.Match))
+
+# Split data
+set.seed(123)
+
+train_rows <- sample(
+  1:nrow(APD_clean),
+  size = 0.8 * nrow(APD_clean)
+)
+
+train_data <- APD_clean[train_rows, ]
+test_data <- APD_clean[-train_rows, ]
+
+# Fit decision tree
+tree_model <- rpart(
+  Unit.Time.on.Scene.Minutes ~
+    Category.Match + Response.Hour,
+  data = train_data,
+  method = "anova",
+  control = rpart.control(
+    minsplit = 100,
+    cp = 0,
+    maxdepth = 5
+  )
+)
+
+# Show model
+tree_model
+
+# Plot tree
+plot(tree_model)
+text(tree_model)
+
+# Make predictions
+predictions <- predict(
+  tree_model,
+  newdata = test_data
+)
+
+
+### Performance Code
+
+# Calculate RMSE
+rmse <- sqrt(
+  mean(
+    (predictions -
+       test_data$Unit.Time.on.Scene.Minutes)^2
+  )
+)
+
+rmse
+
+# Calculate MAE
+mae <- mean(
+  abs(
+    predictions -
+      test_data$Unit.Time.on.Scene.Minutes
+  )
+)
+
+mae
+
+# Create prediction data
+prediction_data <- data.frame(
+  actual = test_data$Unit.Time.on.Scene.Minutes,
+  predicted = predictions
+)
+
+# View predictions
+head(prediction_data)
+
+# Plot actual vs. predicted
+ggplot(
+  prediction_data,
+  aes(x = actual, y = predicted)
+) +
+  geom_point(alpha = 0.2) +
+  geom_abline(
+    slope = 1,
+    intercept = 0,
+    linetype = "dashed"
+  ) +
+  labs(
+    title = "Predicted vs. Actual Time on Scene",
+    x = "Actual Time on Scene (Minutes)",
+    y = "Predicted Time on Scene (Minutes)"
+  )
+```
+
+**Results:**
+- RMSE = **167.21 minutes**
+- MAE = **82.70 minutes**
+```
+
