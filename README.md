@@ -1,32 +1,231 @@
 # APD Mental Health Incident Analysis
 
-An exploratory and predictive analysis of Austin Police Department
-mental health first response incidents.
+An exploratory and predictive analysis of Austin Police Department (APD) mental health first response incidents, examining how **unit time on scene** varies across incident characteristics, response hours, and changes in problem category.
+
+## Project Overview
+
+Mental health-related calls can require different levels of response and time from law enforcement. This project analyzes publicly available Austin Police Department data to investigate patterns in how long units remain on scene during mental health first response incidents.
+
+The analysis focuses on the relationship between **unit time on scene**, **response hour**, and whether the initial and final problem categories of an incident matched or changed.
+
+The project uses R for data cleaning, exploratory data analysis, visualization, and predictive modeling.
 
 ## Research Questions
 
 1. How is unit time on scene distributed across mental health incidents?
-2. Do incidents with changed initial and final problem categories
-   have longer times on scene?
-3. Does this difference vary by response hour?
-4. Can response hour and category matching predict time on scene?
+2. Do incidents with changed initial and final problem categories have longer times on scene?
+3. Does the relationship between category matching and time on scene vary by response hour?
+4. Can response hour and category matching be used to predict unit time on scene?
+
+## Dataset
+
+The dataset used is the **Austin Police Department Mental Health First Response Incidents** dataset from the City of Austin Open Data Portal.
+
+The analysis uses incident-level information including:
+
+- Response hour
+- Unit time on scene
+- Initial problem category
+- Final problem category
+- Whether the initial and final categories matched
+
+The original dataset is publicly available through the City of Austin Open Data Portal.
 
 ## Methods
 
-This project uses R and the tidyverse to clean, visualize, and
-analyze the data. A regression decision tree is also used to
-predict unit time on scene.
+### Data Cleaning
 
-## Tools
+The data was cleaned and transformed using R and the `tidyverse` package.
 
+Key preparation steps included:
+
+- Selecting variables relevant to the research questions
+- Converting variables to appropriate data types
+- Creating a response-hour variable
+- Comparing initial and final problem categories
+- Creating a category-match indicator
+- Preparing the data for visualization and modeling
+
+The cleaning workflow is contained in:
+
+`R/clean_data.r`
+
+### Exploratory Data Analysis
+
+Exploratory analysis was conducted using `ggplot2`.
+
+Visualizations examine:
+
+- Distribution of response hours
+- Distribution of unit time on scene
+- Initial problem categories
+- Final problem categories
+- Unit time on scene by category matching
+- Median unit time across response hours and category matching
+
+The analysis workflow is contained in:
+
+`R/eda_report.r`
+
+### Predictive Modeling
+
+A regression decision tree was used to examine whether response hour and category matching could predict unit time on scene.
+
+Model performance was evaluated using:
+
+- Root Mean Squared Error (RMSE)
+- Mean Absolute Error (MAE)
+- Actual vs. predicted values
+
+## Key Findings
+
+### Response Time
+
+Response hour was concentrated around the afternoon, with a median response hour of approximately **2 PM**.
+
+### Unit Time on Scene
+
+Unit time on scene was right-skewed, with some incidents lasting substantially longer than the typical incident.
+
+The mean time on scene was approximately **106 minutes**, while the median was approximately **69 minutes**.
+
+### Problem Category Matching
+
+Most incidents had the same initial and final problem category.
+
+Approximately:
+
+- **78%** of incidents had matching categories
+- **22%** had changed categories
+
+Incidents with changed categories generally had longer times on scene than incidents where the categories matched.
+
+The median time on scene was approximately:
+
+- **63 minutes** for matching categories
+- **90 minutes** for changed categories
+
+### Response Hour Patterns
+
+The difference between matching and changed categories was not constant throughout the day.
+
+Changed-category incidents generally showed longer times on scene across response hours, with variation throughout the day.
+
+### Predictive Modeling
+
+The regression decision tree produced:
+
+- **RMSE:** approximately 167 minutes
+- **MAE:** approximately 83 minutes
+
+These results suggest that response hour and category matching alone provide limited predictive accuracy for the exact amount of time an incident will take.
+
+## Visualizations
+
+### Response Hour
+
+![Response Hour Distribution](Output/response_hour.png)
+
+### Unit Time on Scene
+
+![Unit Time on Scene Distribution](Output/unit_time_on_scene.png)
+
+### Initial Problem Categories
+
+![Initial Problem Categories](Output/initial_problem_categories.png)
+
+### Final Problem Categories
+
+![Final Problem Categories](Output/final_problem_categories.png)
+
+### Matching vs. Changed Categories
+
+![Matching vs Changed Categories](Output/matched_vs_changed.png)
+
+### Median Time by Response Hour
+
+![Median Time by Response Hour](Output/median_time_by_response_hour.png)
+
+### Decision Tree
+
+![Decision Tree](Output/decision_tree.png)
+
+### Actual vs. Predicted Time on Scene
+
+![Actual vs Predicted](Output/predicted_vs_actual.png)
+
+## Project Structure
+
+```text
+apd_mental_health_analysis/
+│
+├── Data/
+│   └── APD dataset
+│
+├── Output/
+│   ├── response_hour.png
+│   ├── unit_time_on_scene.png
+│   ├── initial_problem_categories.png
+│   ├── final_problem_categories.png
+│   ├── matched_vs_changed.png
+│   ├── median_time_by_response_hour.png
+│   ├── decision_tree.png
+│   └── predicted_vs_actual.png
+│
+├── R/
+│   ├── clean_data.r
+│   └── eda_report.r
+│
+├── apd_project.Rmd
+└── README.md
+```
+
+## Reproducibility
+
+To reproduce the analysis:
+
+1. Clone this repository.
+2. Open the project directory in RStudio or VS Code.
+3. Run the data-cleaning script:
+
+```r
+source("R/clean_data.r")
+```
+
+4. Run the analysis script:
+
+```r
+source("R/eda_report.r")
+```
+
+The generated visualizations will be saved to the `Output/` folder.
+
+## Tools & Skills
+
+**Programming & Analysis**
 - R
-- RStudio
+- R Markdown
+- Data cleaning
+- Exploratory data analysis
+- Statistical analysis
+- Predictive modeling
+
+**Libraries**
 - tidyverse
-- rpart
 - ggplot2
+- rpart
+- rpart.plot
 
-## Data
+**Data Science Concepts**
+- Data wrangling
+- Data visualization
+- Feature creation
+- Regression decision trees
+- Model evaluation
+- RMSE and MAE
 
-Data comes from the Austin Police Department Mental Health First
-Response Incidents dataset available through the City of Austin
-Open Data Portal.
+## Project Goals
+
+This project demonstrates a reproducible workflow for taking a publicly available dataset from raw data through cleaning, exploratory analysis, visualization, and predictive modeling.
+
+It also explores how operational characteristics of mental health-related incidents may be associated with the amount of time APD units spend on scene.
