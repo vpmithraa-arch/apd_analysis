@@ -255,49 +255,6 @@ rmse <- sqrt(mean(resid(fit_tree_reg)^2))
 rmse
 
 # ============================================================
-# 8. ACTUAL VS. PREDICTED
-# ============================================================
-
-# ============================================================
-# 8. ACTUAL VS. PREDICTED
-# ============================================================
-
-# Get predicted values from the decision tree
-predicted <- predict(fit_tree_reg)
-
-prediction_data <- data.frame(
-  actual = APD_clean$Unit.Time.on.Scene.Minutes,
-  predicted = predicted
-)
-
-print(head(prediction_data))
-
-prediction_plot <- ggplot(
-  prediction_data,
-  aes(x = actual, y = predicted)
-) +
-  geom_point(alpha = 0.2) +
-  geom_abline(
-    slope = 1,
-    intercept = 0,
-    linetype = "dashed"
-  ) +
-  labs(
-    title = "Predicted vs. Actual Time on Scene",
-    x = "Actual Time on Scene (Minutes)",
-    y = "Predicted Time on Scene (Minutes)"
-  )
-
-ggsave(
-  "Output/predicted_vs_actual.png",
-  prediction_plot,
-  width = 10,
-  height = 7,
-  dpi = 300
-)
-
-
-# ============================================================
 # END OF ANALYSIS
 # ============================================================
 

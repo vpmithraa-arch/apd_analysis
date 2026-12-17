@@ -116,11 +116,24 @@ Changed-category incidents generally showed longer times on scene across respons
 
 ### Predictive Modeling
 
+A regression decision tree was used to examine whether response hour and category matching could predict unit time on scene.
+
+The model was fit using `rpart()` with:
+
+- **Outcome:** Unit time on scene
+- **Predictors:** Category matching and response hour
+
+Model performance was evaluated using **Root Mean Squared Error (RMSE)** based on the model residuals.
+
+### Predictive Modeling
+
 The regression decision tree produced an **RMSE of approximately 248 minutes**.
 
-This suggests that response hour and category matching alone have limited ability to predict the exact amount of time an incident will take. The relatively large RMSE indicates substantial variation in unit time on scene that is not captured by these two predictors alone.
+This indicates that the model's predictions had substantial error when estimating unit time on scene. **These two variables alone are not sufficient to accurately predict unit time on scene.**
 
-Additional factors such as location, number of units, and priority level could potentially help explain variation in time on scene.
+Response hour and category matching may help describe patterns in the data, but they do not capture many other factors that can affect how long an incident remains active. Factors such as location, number of responding units, incident priority, and characteristics of the specific call could contribute to the large variation in time on scene.
+
+The result suggests that these variables are more useful for identifying broad patterns than for accurately predicting the exact duration of an incident.
 
 ## Visualizations
 
@@ -152,9 +165,6 @@ Additional factors such as location, number of units, and priority level could p
 
 ![Decision Tree](Output/decision_tree.png)
 
-### Actual vs. Predicted Time on Scene
-
-![Actual vs Predicted](Output/predicted_vs_actual.png)
 
 ## Project Structure
 
@@ -172,7 +182,7 @@ apd_mental_health_analysis/
 │   ├── matched_vs_changed.png
 │   ├── median_time_by_response_hour.png
 │   ├── decision_tree.png
-│   └── predicted_vs_actual.png
+│
 │
 ├── R/
 │   ├── clean_data.r
