@@ -236,91 +236,38 @@ ggsave(
 # 7. DECISION TREE MODEL
 # ============================================================
 
-# Make Category.Match a factor
-APD_clean <- APD_clean |>
-  mutate(Category.Match = as.factor(Category.Match))
-
-# Split data into training and testing sets
-set.seed(123)
-
-train_rows <- sample(
-  1:nrow(APD_clean),
-  size = 0.8 * nrow(APD_clean)
-)
-
-train_data <- APD_clean[train_rows, ]
-test_data <- APD_clean[-train_rows, ]
-
-# Fit decision tree
-tree_model <- rpart(
+# Decision tree regression model
+fit_tree_reg <- rpart(
   Unit.Time.on.Scene.Minutes ~
     Category.Match + Response.Hour,
-  data = train_data,
-  method = "anova",
-  control = rpart.control(
-    minsplit = 100,
-    cp = 0,
-    maxdepth = 5
-  )
+  data = APD_clean
 )
 
-# Print model
-print(tree_model)
+# View the model
+fit_tree_reg
 
-# Save decision tree
-png(
-  "Output/decision_tree.png",
-  width = 10,
-  height = 7,
-  units = "in",
-  res = 300
-)
+# Plot the decision tree
+rpart.plot(fit_tree_reg)
 
-plot(tree_model)
-text(tree_model)
+# Evaluate model performance with RMSE
+rmse <- sqrt(mean(resid(fit_tree_reg)^2))
 
-dev.off()
-
+rmse
 
 # ============================================================
-# 8. MODEL PREDICTIONS
+# 8. ACTUAL VS. PREDICTED
 # ============================================================
 
-predictions <- predict(
-  tree_model,
-  newdata = test_data
-)
-
-# Calculate RMSE
-rmse <- sqrt(
-  mean(
-    (
-      predictions -
-        test_data$Unit.Time.on.Scene.Minutes
-    )^2
-  )
-)
-
-print(rmse)
-
-# Calculate MAE
-mae <- mean(
-  abs(
-    predictions -
-      test_data$Unit.Time.on.Scene.Minutes
-  )
-)
-
-print(mae)
-
-
 # ============================================================
-# 9. ACTUAL VS. PREDICTED
+# 8. ACTUAL VS. PREDICTED
 # ============================================================
+
+# Get predicted values from the decision tree
+predicted <- predict(fit_tree_reg)
 
 prediction_data <- data.frame(
-  actual = test_data$Unit.Time.on.Scene.Minutes,
-  predicted = predictions
+  actual = APD_clean$Unit.Time.on.Scene.Minutes,
+  predicted = predicted
 )
 
 print(head(prediction_data))
