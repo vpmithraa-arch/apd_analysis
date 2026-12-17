@@ -71,11 +71,14 @@ The analysis workflow is contained in:
 
 A regression decision tree was used to examine whether response hour and category matching could predict unit time on scene.
 
-Model performance was evaluated using:
+The model was fit using `rpart()` with:
 
-- Root Mean Squared Error (RMSE)
-- Mean Absolute Error (MAE)
-- Actual vs. predicted values
+- **Outcome:** Unit time on scene
+- **Predictors:** Category matching and response hour
+
+Model performance was evaluated using **Root Mean Squared Error (RMSE)** based on the model residuals.
+
+An actual-versus-predicted plot was also created to visualize model predictions.
 
 ## Key Findings
 
@@ -113,12 +116,11 @@ Changed-category incidents generally showed longer times on scene across respons
 
 ### Predictive Modeling
 
-The regression decision tree produced:
+The regression decision tree produced an **RMSE of approximately 248 minutes**.
 
-- **RMSE:** approximately 167 minutes
-- **MAE:** approximately 83 minutes
+This suggests that response hour and category matching alone have limited ability to predict the exact amount of time an incident will take. The relatively large RMSE indicates substantial variation in unit time on scene that is not captured by these two predictors alone.
 
-These results suggest that response hour and category matching alone provide limited predictive accuracy for the exact amount of time an incident will take.
+Additional factors such as location, number of units, and priority level could potentially help explain variation in time on scene.
 
 ## Visualizations
 
@@ -203,6 +205,7 @@ The generated visualizations will be saved to the `Output/` folder.
 ## Tools & Skills
 
 **Programming & Analysis**
+
 - R
 - R Markdown
 - Data cleaning
@@ -211,18 +214,20 @@ The generated visualizations will be saved to the `Output/` folder.
 - Predictive modeling
 
 **Libraries**
+
 - tidyverse
 - ggplot2
 - rpart
 - rpart.plot
 
 **Data Science Concepts**
+
 - Data wrangling
 - Data visualization
 - Feature creation
 - Regression decision trees
 - Model evaluation
-- RMSE and MAE
+- RMSE
 
 ## Project Goals
 
